@@ -11,3 +11,17 @@ __pycache__/
 backups/
 agent.json
 *.pem
+*.md
+!/README.md
+docs/
+*.log
+*.key
+*.sql
+*.zip
+*.tar*
+*.local
+.coverage
+playwright-report/
+.DS_Store
+.vscode/
+.idea/
