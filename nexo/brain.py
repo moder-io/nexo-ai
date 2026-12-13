@@ -335,11 +335,19 @@ def conversation(s, body, channel="web", image=None, external=""):
         return reply
 
 
-def speech(body):
+def speech(body, mime):
+    check(env("OPENAI_KEY"), 409, "Falta OPENAI_KEY")
+    ext = {
+        "audio/webm": "webm",
+        "audio/mp4": "mp4",
+        "audio/wav": "wav",
+        "audio/mpeg": "mp3",
+        "audio/flac": "flac",
+    }.get(mime, "ogg")
     return post(
         "https://api.openai.com/v1/audio/transcriptions",
         env("OPENAI_KEY", ""),
-        files={"file": ("voice.ogg", body)},
+        files={"file": ("voice." + ext, body, mime)},
         data={"model": "whisper-1"},
     ).json()["text"]
 
@@ -365,10 +373,16 @@ def parse(data, mime):
     if mime in ("image/png", "image/jpeg", "image/webp"):
         return "", (mime, base64.b64encode(data).decode())
     if mime.startswith("audio/"):
-        return speech(data), None
+        return speech(data, mime), None
     if mime == "application/pdf":
-        doc = PdfReader(io.BytesIO(data))
-        check(len(doc.pages) <= 60)
-        return "\n".join(p.extract_text() or "" for p in doc.pages)[:28000], None
+        try:
+            doc = PdfReader(io.BytesIO(data))
+            if doc.is_encrypted or len(doc.pages) > 60:
+                raise ValueError()
+            text = "\n".join(p.extract_text() or "" for p in doc.pages)[:28000]
+        except Exception:
+            check(False, 422, "PDF dañado, cifrado o superior a 60 páginas")
+        check(text.strip(), 422, "El PDF no contiene texto legible")
+        return text, None
     check(mime.startswith("text/"), 415, "Formato no admitido")
     return data.decode(errors="replace")[:28000], None

@@ -48,6 +48,7 @@ import {
   Tooltip,
   CartesianGrid,
 } from "recharts";
+import Recorder from "./Recorder";
 import Orb from "./Orb";
 import { demo, series } from "./demo";
 import "./style.css";
@@ -133,7 +134,33 @@ function Data({ value }: { value: any }) {
       <div className="data">
         {Object.entries(value).map(([k, v]) => (
           <div key={k}>
-            <small>{k}</small>
+            <small>
+              {(
+                {
+                  down: "Descarga · B/s",
+                  up: "Subida · B/s",
+                  read: "Lectura · B/s",
+                  write: "Escritura · B/s",
+                  ram: "RAM · %",
+                  ram_free: "RAM disponible · bytes",
+                  ram_total: "RAM total · bytes",
+                  temp: "CPU · °C",
+                  disk: "Ocupación · %",
+                  disk_total: "Total · bytes",
+                  disk_free: "Disponible · bytes",
+                  uptime: "Tiempo activo · s",
+                  gpu_temp: "GPU · °C",
+                  power: "Potencia · W",
+                  errors: "Errores · últimos 5 min",
+                  cpu: "CPU · %",
+                  services: "Servicios",
+                  processes: "Procesos",
+                  web: "Disponibilidad",
+                  backups: "Copias",
+                  containers: "Contenedores",
+                } as any
+              )[k] || k}
+            </small>
             <Data value={v} />
           </div>
         ))}
@@ -319,6 +346,7 @@ function App() {
     menu(false);
     display("");
     show("");
+    attach(undefined);
     window.scrollTo(0, 0);
   }
   async function run(fn) {
@@ -506,6 +534,7 @@ function App() {
           <X />
         </button>
       )}
+      {!sim && !file && <Recorder attach={attach} notice={notice} />}
       <button disabled={busy} className="primary" title="Enviar">
         {busy ? "…" : <ArrowUp />}
       </button>

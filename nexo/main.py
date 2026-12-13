@@ -222,7 +222,9 @@ def chat(
         data = file.file.read(8000001)
         check(len(data) <= 8000000, 413)
         extra, image = brain.parse(data, file.content_type.split(";")[0])
-        if extra:
+        if extra and file.content_type.startswith("audio/") and not body:
+            body = extra
+        elif extra:
             body = "Petición: " + body + "\nDatos adjuntos:\n" + extra
     return channels.chat(s, body or "Describe la imagen", "web", image)
 

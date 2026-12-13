@@ -185,7 +185,11 @@ def process(name, to, m):
                     body = media.get("caption", "") + "\n" + extra
                 else:
                     return
-            if media and not image and body.strip().startswith("/"):
+            if (
+                media
+                and not image
+                and not media.get("mime_type", "").startswith("audio/")
+            ):
                 body = "Contenido adjunto:\n" + body
             file = body.startswith("/archivo ")
             reply = chat(

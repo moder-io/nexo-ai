@@ -256,3 +256,17 @@ def test_plugin(owner, monkeypatch):
     assert owner.get("/api/tools/tiempo").status_code == 403
     owner.put("/api/plugins/tiempo?enabled=true")
     assert owner.get("/api/tools/tiempo?q=Madrid").json() == "Consulta Madrid"
+
+
+def test_voice_and_invalid_pdf(owner, monkeypatch):
+    monkeypatch.setattr(brain, "speech", lambda data, mime: "/tarea audio")
+    assert owner.post(
+        "/api/chat", files={"file": ("a.webm", b"data", "audio/webm")}
+    ).is_success
+    assert owner.get("/api/state").json()["records"][0]["body"] == "audio"
+    assert (
+        owner.post(
+            "/api/chat", files={"file": ("file.pdf", b"x", "application/pdf")}
+        ).status_code
+        == 422
+    )
