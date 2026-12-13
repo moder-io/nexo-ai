@@ -172,6 +172,7 @@ def process(name, to, m):
                 media = m[kind]
                 if kind == "text":
                     body = media["body"]
+                    media = None
                 elif kind in ("image", "audio", "document"):
                     meta = graph(media["id"])
                     extra, image = parse(
