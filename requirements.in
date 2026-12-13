@@ -1,0 +1,13 @@
+fastapi>=0.120
+uvicorn[standard]
+sqlalchemy>=2
+psycopg[binary]
+pgvector
+httpx
+argon2-cffi
+pyotp
+cryptography
+apscheduler<4
+python-multipart
+pypdf
+tzdata

@@ -1,0 +1,6 @@
+-r requirements.in
+-r agent/requirements.in
+pytest
+ruff
+playwright
+podman-compose
