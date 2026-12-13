@@ -1,3 +1,4 @@
+import statistics
 import hmac
 import re
 
@@ -37,6 +38,7 @@ class Policy(BaseModel):
     disk: int = Field(90, ge=1, le=100)
     temp: int = Field(85, ge=1, le=150)
     errors: int = Field(5, ge=1)
+    anomalies: bool = True
     cooldown: int = Field(60, ge=1)
     start: int = Field(0, ge=0, le=23)
     end: int = Field(24, ge=1, le=24)
@@ -68,6 +70,17 @@ def notify(s, body, p):
 
 
 def schedule(s, text):
+    if m := re.fullmatch(
+        r"avísame si (?:el |la )?(disco|cpu|ram|temperatura) (?:supera|supera el|pasa de) (\d{1,3}) ?(?:%|°C)?",
+        text,
+        re.I,
+    ):
+        metric = {"disco": "disk", "temperatura": "temp"}.get(
+            m[1].lower(), m[1].lower()
+        )
+        text = f"{metric}>{m[2]} Umbral superado · {m[1]}"
+    if text.lower().startswith("avísame cuando termine una copia"):
+        text = "backup Copia finalizada"
     m = re.fullmatch(
         r"(?:cada día a las |diario )?([01]?\d|2[0-3]):([0-5]\d) (.+)", text, re.I
     )
@@ -147,6 +160,28 @@ def problems(h, p):
     return out
 
 
+def anomalous(s, h):
+    if not h.seen or now() - h.seen > int(env("STALE_SECONDS", "150")):
+        return []
+    samples = (
+        s.query(Sample.metrics)
+        .filter(Sample.host == h.id, Sample.created > now() - 3600)
+        .order_by(Sample.id.desc())
+        .limit(63)
+        .all()
+    )
+    out = []
+    for field in ("cpu", "ram"):
+        values = [row.metrics.get(field) for row in samples]
+        baseline = [v for v in values[3:] if v is not None]
+        if len(baseline) < 20:
+            continue
+        cutoff = statistics.mean(baseline) + max(20, 3 * statistics.pstdev(baseline))
+        if all(v is not None and v > cutoff for v in values[:3]):
+            out.append("Aumento anómalo · " + field)
+    return out
+
+
 def tick():
     with DB() as s:
         p = policy(s)
@@ -154,7 +189,7 @@ def tick():
         alerts = []
         hosts = s.query(Host).all()
         for h in hosts:
-            current = problems(h, p)
+            current = problems(h, p) + (anomalous(s, h) if p.anomalies else [])
             active = {
                 i.title: i for i in s.query(Incident).filter_by(host=h.id, closed=None)
             }
@@ -223,7 +258,7 @@ def tick():
                     for h in hosts
                     if h.seen
                     and now() - h.seen < int(env("STALE_SECONDS", "150"))
-                    and (v := h.metrics.get(m[1])) != None
+                    and (v := h.metrics.get(m[1])) is not None
                     and (v > int(m[3]) if m[2] == ">" else v < int(m[3]))
                 ]
                 if names:

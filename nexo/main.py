@@ -28,6 +28,7 @@ from .db import (
     Message,
     Record,
     Rule,
+    Usage,
     User,
     audit,
     check,
@@ -127,6 +128,7 @@ def state(s=Depends(db), u=Depends(auth.user)):
     if u.role == "owner":
         d.update(
             records=rows(s, Record, 1000),
+            usage=rows(s, Usage),
             messages=rows(s, Message)[::-1],
             jobs=rows(s, Job),
             users=rows(s, User),

@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   Activity,
@@ -30,8 +30,6 @@ import {
   Volume2,
   Cpu,
   MemoryStick,
-  ArrowDownUp,
-  Search,
   Plus,
   Trash2,
   X,
@@ -309,7 +307,6 @@ function App() {
     [open, menu] = useState(false),
     [light, theme] = useState(localStorage.theme === "light"),
     [busy, wait] = useState(false),
-    [query, search] = useState(""),
     [secret, show] = useState(""),
     [result, display] = useState(""),
     [file, attach] = useState<File>(),
@@ -322,7 +319,6 @@ function App() {
     menu(false);
     display("");
     show("");
-    search("");
     window.scrollTo(0, 0);
   }
   async function run(fn) {
@@ -1047,6 +1043,7 @@ function App() {
                           errors: "Errores",
                           start: "Inicio (h)",
                           end: "Fin (h)",
+                          anomalies: "Detectar anomalías",
                           cooldown: "Espera (min)",
                           priority: "Prioridad",
                         } as any
@@ -1151,8 +1148,8 @@ function App() {
       case "Consumo":
         return (
           <article>
-            <h3>Últimos 100 mensajes · solo generación de texto</h3>
-            {d.messages
+            <h3>Últimas 100 solicitudes · solo generación de texto</h3>
+            {(d.usage || [])
               .filter((m) => m.model)
               .map((m) => (
                 <div key={m.id} className="item">

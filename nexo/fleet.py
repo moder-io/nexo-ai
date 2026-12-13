@@ -91,6 +91,16 @@ def report(r: Report, authorization: str = Header(), s=Depends(db)):
     check(len(json.dumps(m)) < 250000, 413)
     for k in ("cpu", "ram", "disk", "temp", "up", "down", "errors", "gpu", "power"):
         check(m.get(k) is None or type(m[k]) in (int, float))
+    check(
+        isinstance(m.get("actions", []), list)
+        and all(isinstance(a, str) and len(a) <= 150 for a in m.get("actions", []))
+    )
+    for k in ("backups", "containers", "web", "smart"):
+        check(m.get(k) is None or isinstance(m[k], dict))
+    for value in (m.get("backups") or {}).values():
+        check(
+            value is None or isinstance(value, dict) and type(value.get("time")) is int
+        )
     h.seen = now()
     h.metrics = m
     s.add(
@@ -109,7 +119,11 @@ def report(r: Report, authorization: str = Header(), s=Depends(db)):
     for j in (
         s.query(Job).filter_by(host=h.id, state="approved").order_by(Job.id).limit(1)
     ):
-        if j.action in h.allowed and j.created > now() - 300:
+        if (
+            j.action in h.allowed
+            and j.action in m.get("actions", [])
+            and j.created > now() - 300
+        ):
             j.state = "sent"
             out.append(j.data())
             audit(s, f"Enviado #{j.id}")
@@ -180,6 +194,6 @@ def history(id: int, start: int, end: int, s=Depends(db), u=Depends(user)):
         .group_by(cast(Sample.created / width, Integer))
     )
     return [
-        dict(t=r.created, **r.metrics)
+        dict(r.metrics, t=r.created)
         for r in s.query(Sample).filter(Sample.id.in_(sub)).order_by(Sample.created)
     ]

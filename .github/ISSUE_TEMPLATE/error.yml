@@ -1,0 +1,9 @@
+name: Error
+description: Describe un fallo reproducible sin credenciales ni datos personales.
+body:
+  - type: textarea
+    id: pasos
+    attributes:
+      label: Pasos, resultado y versión del entorno
+    validations:
+      required: true

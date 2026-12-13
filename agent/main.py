@@ -156,8 +156,8 @@ class Collector:
             rates[key] = (
                 round((vals[i] - self.last[1][i]) / (t - self.last[0]))
                 if self.last
-                and vals[i] != None
-                and self.last[1][i] != None
+                and vals[i] is not None
+                and self.last[1][i] is not None
                 and vals[i] >= self.last[1][i]
                 else None
             )
@@ -216,8 +216,8 @@ class Collector:
             backups={
                 k: optional(lambda: marker(v)) for k, v in c.get("backups", {}).items()
             },
-            updates=len(updates) if updates != None else None,
-            errors=len(logs) if logs != None else None,
+            updates=len(updates) if updates is not None else None,
+            errors=len(logs) if logs is not None else None,
             power=optional(lambda: float(Path(c["power_uw"]).read_text()) / 1e6),
             actions=list(c.get("actions", {})),
         )
@@ -245,6 +245,10 @@ def execute(c, j):
 
 def main(path):
     c = json.loads(path.read_text())
+    if __package__:
+        from .actions import actions
+    else:
+        from actions import actions
     url = c["url"].rstrip("/") + "/api/agent/"
     if not url.startswith("https://"):
         raise ValueError("Se requiere HTTPS")
@@ -263,6 +267,7 @@ def main(path):
             c.update(r.json())
             path.chmod(0o600)
             path.write_text(json.dumps(c, indent=2))
+        c["actions"] = actions(c)
         collector = Collector()
         results = []
         while True:

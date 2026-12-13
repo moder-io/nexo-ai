@@ -1,7 +1,7 @@
-import secrets, os, hmac, hashlib, json
+import secrets, hmac, hashlib, json
 import pyotp, pytest
 from nexo import brain, channels
-from nexo.db import DB, Host, Record, now, engine
+from nexo.db import DB, Host, now, engine
 from nexo.scheduler import tick
 from agent.main import Collector, execute
 
@@ -195,3 +195,64 @@ def test_limit(owner, monkeypatch):
     monkeypatch.setattr(brain, "complete", lambda *args: ("hola", 1, 2))
     assert owner.post("/api/chat", data={"body": "hola"}).json() == "hola"
     assert owner.post("/api/chat", data={"body": "otra"}).status_code == 429
+
+
+def test_natural_commands(owner):
+    for command in [
+        "Recuérdame en 30 minutos revisar",
+        "Avísame si el disco supera el 90 %",
+        "Cada día a las 08:30 resumen",
+    ]:
+        assert owner.post("/api/chat", data={"body": command}).is_success
+    data = owner.get("/api/state").json()
+    assert data["records"][0]["kind"] == "recordatorio"
+    assert {r["trigger"] for r in data["rules"]} == {"08:30", "disk>90"}
+
+
+def test_cost_after_delete(owner, monkeypatch):
+    cfg = owner.get("/api/state").json()["config"]
+    owner.put("/api/config", json={**cfg, "provider": "ollama", "model": "test"})
+    monkeypatch.setenv("MODEL_PRICES", json.dumps({"ollama/test": [1, 1]}))
+    monkeypatch.setenv("DAILY_USD", "0.001")
+    monkeypatch.setattr(brain, "complete", lambda *a: ("ok", 500, 600))
+    owner.post("/api/chat", data={"body": "hola"})
+    owner.delete("/api/messages")
+    assert owner.post("/api/chat", data={"body": "otra"}).status_code == 429
+
+
+def test_local_permissions(monkeypatch):
+    from agent.actions import actions
+
+    monkeypatch.setattr("shutil.which", lambda app: "/bin/" + app)
+    assert actions({}) == {}
+    table = actions(
+        {
+            "manage_containers": ["db", "--flag"],
+            "manage_services": ["proxy"],
+            "power_actions": ["reboot"],
+        }
+    )
+    assert "docker.restart.db" in table and "service.stop.proxy" in table
+    assert "docker.stop.--flag" not in table and "poweroff" not in table
+
+
+def test_anomaly(owner):
+    from nexo.db import Sample
+
+    with DB() as s:
+        s.add(Host(id=1, name="sample", seen=now(), metrics={"cpu": 70}))
+        s.add_all(
+            [Sample(host=1, metrics={"cpu": value}) for value in [10] * 25 + [70] * 3]
+        )
+        s.commit()
+    tick()
+    assert "anómalo" in owner.get("/api/state").json()["incidents"][0]["title"]
+
+
+def test_plugin(owner, monkeypatch):
+    from nexo.plugins import plugins
+
+    monkeypatch.setitem(plugins["tiempo"], "run", lambda q: "Consulta " + q)
+    assert owner.get("/api/tools/tiempo").status_code == 403
+    owner.put("/api/plugins/tiempo?enabled=true")
+    assert owner.get("/api/tools/tiempo?q=Madrid").json() == "Consulta Madrid"

@@ -1,0 +1,9 @@
+name: Mejora
+description: Propón una capacidad para NEXO AI.
+body:
+  - type: textarea
+    id: caso
+    attributes:
+      label: ¿Qué necesitas hacer y qué resultado esperas?
+    validations:
+      required: true
