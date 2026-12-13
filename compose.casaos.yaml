@@ -1,0 +1,15 @@
+services:
+  nexo:
+    x-casaos:
+      ports:
+        - container: "8000"
+          description:
+            es_ES: Panel local mediante proxy HTTPS
+x-casaos:
+  main: nexo
+  title:
+    en_US: NEXO AI
+  port_map: "8080"
+  scheme: http
+  index: /
+  category: Utilities

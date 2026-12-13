@@ -1,0 +1,10 @@
+{
+  "url":"https://nexo.example.org",
+  "interval":45,
+  "docker":false,
+  "journal":false,
+  "smart":[],
+  "web":{},
+  "backups":{},
+  "actions":{}
+}

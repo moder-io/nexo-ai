@@ -1,0 +1,10 @@
+**
+!web/
+!web/**
+web/node_modules/
+web/dist/
+!requirements.txt
+!nexo/
+!nexo/**
+**/__pycache__/
+**/.env*
