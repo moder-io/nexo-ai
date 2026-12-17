@@ -25,3 +25,8 @@ playwright-report/
 .DS_Store
 .vscode/
 .idea/
+
+# Contexto local de desarrollo
+/AGENTS.md
+/.agents/
+/.agent-docs/

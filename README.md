@@ -64,6 +64,8 @@ Configura los umbrales, horario, prioridad, espera y canales en **Alertas**. Los
 
 ## Operación y desarrollo
 
+Con el entorno Python de pruebas activo y las dependencias de `web` instaladas, ejecuta `make check` con GNU Make desde la raíz. Ejecuta pytest sin la base externa y compila el panel. Para probar PostgreSQL por separado, sigue la indicación de la tabla sobre la base desechable.
+
 React, TypeScript y Tailwind se compilan en una imagen que sirve FastAPI. PostgreSQL y pgvector mantienen el estado. Un único proceso ejecuta APScheduler y entrega actualizaciones mediante WebSocket. La API REST incluye [OpenAPI interactivo](http://localhost:8080/api/docs). Las escrituras del panel requieren la cabecera `X-Nexo: 1` y, salvo inicio de sesión, una sesión válida.
 
 | Operación | Comando |
