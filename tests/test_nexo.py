@@ -270,3 +270,16 @@ def test_voice_and_invalid_pdf(owner, monkeypatch):
         ).status_code
         == 422
     )
+
+
+def test_backup_rule_only_notifies_on_newer_marker(owner):
+    headers = connect(owner)
+    assert owner.post("/api/chat", data={"body": "/automatiza backup Copia lista"}).is_success
+    for timestamp, expected in [(100, 0), (None, 0), (90, 0), (100, 0), (110, 1), (110, 1)]:
+        backups = {} if timestamp is None else {"db": {"time": timestamp, "ok": True}}
+        assert owner.post(
+            "/api/agent/report", headers=headers, json={"metrics": {"backups": backups}}
+        ).is_success
+        tick()
+        logs = owner.get("/api/state").json()["logs"]
+        assert sum(log["event"] == "Aviso · Copia lista" for log in logs) == expected

@@ -239,19 +239,19 @@ def tick():
                     audit(s, "No disponible · " + trigger)
                 continue
             elif trigger == "backup":
-                key = str(
-                    max(
-                        [
-                            v.get("time", 0)
-                            for h in hosts
-                            for v in (h.metrics.get("backups") or {}).values()
-                            if isinstance(v, dict)
-                        ]
-                        + [0]
-                    )
+                latest = max(
+                    (
+                        v["time"]
+                        for h in hosts
+                        for v in (h.metrics.get("backups") or {}).values()
+                        if isinstance(v, dict) and v.get("time", 0) > 0
+                    ),
+                    default=0,
                 )
                 if not r.last:
-                    r.last = key
+                    r.last = str(latest)
+                elif latest > int(r.last):
+                    key = str(latest)
             elif m := re.fullmatch(r"(\w+)([<>])(\d+)", trigger):
                 names = [
                     h.name
